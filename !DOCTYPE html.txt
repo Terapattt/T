@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DormFinder - ค้นหาหอพักมหาวิทยาลัยชั้นนำ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* =========================================
+           ส่วนที่ 1: การตั้งค่า CSS และ Design System
+           ========================================= */
+        :root {
+            --primary-color: #3b82f6; /* สีหลัก (เปลี่ยนอัตโนมัติ) */
+            --bg-color: #eff6ff;      /* สีพื้นหลังป้าย (เปลี่ยนอัตโนมัติ) */
+            --text-accent: #1d4ed8;   /* สีข้อความเน้น (เปลี่ยนอัตโนมัติ) */
+            --page-bg: #f8fafc;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: var(--page-bg);
+            color: #334155;
+            margin: 0;
+            padding: 30px 15px;
+            transition: background-color 0.4s ease;
+        }
+        
+        .container { max-width: 1100px; margin: 0 auto; }
+        
+        /* หัวข้อหลัก */
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            font-weight: 600;
+            transition: color 0.4s ease;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        /* --- กล่องค้นหาและตัวกรอง (Search Card) --- */
+        .search-card {
+            background: white;
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.05);
+            margin-bottom: 40px;
+            border-top: 8px solid var(--primary-color); 
+            transition: border-color 0.4s ease;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 20px 25px;
+            border: 2px solid #e2e8f0;
+            border-radius: 15px;
+            font-size: 1.1em;
+            font-family: 'Kanit', sans-serif;
+            background-color: #f8fafc;
+            transition: all 0.3s ease;
+            margin-bottom: 25px;
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            background-color: white;
+            box-shadow: 0 0 0 4px var(--bg-color);
+        }
+
+        /* --- ป้ายกรองสิ่งอำนวยความสะดวก --- */
+        .filter-section {
+            border-top: 2px solid #f1f5f9;
+            padding-top: 20px;
+        }
+        .filter-title {
+            font-size: 1.05em;
+            color: #64748b;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+        .amenities-toggles {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        
+        /* เทคนิคซ่อน Checkbox จริงและแต่ง Label แทน */
+        .amenity-cb { display: none; }
+        .amenity-label {
+            background-color: #f1f5f9;
+            color: #64748b;
+            padding: 10px 22px;
+            border-radius: 30px;
+            font-size: 0.95em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid transparent;
+            user-select: none;
+        }
+        .amenity-label:hover { background-color: #e2e8f0; }
+        
+        /* เมื่อกดเลือก (Active) */
+        .amenity-cb:checked + .amenity-label {
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+            transform: translateY(-3px);
+        }
+
+        /* --- สถิติผลลัพธ์ --- */
+        .result-header {
+            margin-bottom: 25px;
+            font-size: 1.2em;
+            font-weight: 500;
+            color: #475569;
+        }
+        .result-header span {
+            color: var(--primary-color);
+            font-weight: 600;
+            font-size: 1.4em;
+        }
+
+        /* --- การ์ดหอพัก (Dorm Cards) --- */
+        .dorm-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 30px;
+        }
+        
+        .dorm-card {
+            background: white;
+            padding: 28px;
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #f1f5f9;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* เอฟเฟกต์สีด้านบนของการ์ด */
+        .dorm-card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 6px;
+            background-color: var(--primary-color);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .dorm-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+            border-color: transparent;
+        }
+        .dorm-card:hover::after { opacity: 1; }
+
+        .dorm-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            gap: 10px;
+        }
+        .dorm-title { font-size: 1.25em; font-weight: 600; color: #0f172a; line-height: 1.3;}
+        .dorm-rating {
+            background-color: #fef08a;
+            color: #854d0e;
+            padding: 4px 12px;
+            border-radius: 10px;
+            font-size: 0.9em;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .dorm-uni {
+            color: var(--text-accent);
+            font-size: 0.95em;
+            margin-bottom: 10px;
+            font-weight: 500;
+            transition: color 0.4s ease;
+        }
+        .dorm-address {
+            color: #64748b;
+            font-size: 0.9em;
+            margin-bottom: 20px;
+            line-height: 1.6;
+            flex-grow: 1;
+        }
+        .dorm-price {
+            font-size: 1.4em;
+            font-weight: 600;
+            color: #ef4444;
+            margin-bottom: 18px;
+            padding-top: 15px;
+            border-top: 1px dashed #e2e8f0;
+        }
+        .dorm-amenities { display: flex; flex-wrap: wrap; gap: 8px; flex-grow: 1; margin-bottom: 20px; align-content: flex-start;}
+        .amenity-tag {
+            background-color: var(--bg-color);     
+            color: var(--text-accent);             
+            padding: 6px 14px;
+            border-radius: 10px;
+            font-size: 0.85em;
+            font-weight: 500;
+            transition: all 0.4s ease;
+        }
+        
+        /* --- ปุ่ม Google Maps (เพิ่มใหม่) --- */
+        .map-btn {
+            display: block;
+            width: 100%;
+            text-align: center;
+            background-color: var(--bg-color);
+            color: var(--primary-color);
+            padding: 12px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1em;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+            margin-top: auto;
+        }
+        .map-btn:hover {
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .no-results {
+            text-align: center;
+            grid-column: 1 / -1;
+            padding: 80px 20px;
+            background: white;
+            border-radius: 20px;
+            border: 2px dashed #cbd5e1;
+            color: #64748b;
+        }
+        .no-results h2 { color: #334155; margin-bottom: 10px;}
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 id="pageTitle">ค้นหาหอพัก มหาวิทยาลัยชั้นนำ 🏢</h1>
+    
+    <div class="search-card">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="พิมพ์ชื่อมหาลัย หรือทำเล (เช่น จุฬา, ศาลายา, ลาดกระบัง, บางมด)..." oninput="filterDorms()">
+        </div>
+
+        <div class="filter-section">
+            <div class="filter-title">✨ เลือกสิ่งอำนวยความสะดวก (ต้องมีครบตามที่เลือก)</div>
+            <div class="amenities-toggles">
+                <input type="checkbox" id="am-air" value="แอร์" class="amenity-cb" onchange="filterDorms()">
+                <label for="am-air" class="amenity-label">❄️ แอร์</label>
+
+                <input type="checkbox" id="am-wifi" value="Wifi" class="amenity-cb" onchange="filterDorms()">
+                <label for="am-wifi" class="amenity-label">📶 Wifi ฟรี</label>
+
+                <input type="checkbox" id="am-park" value="ที่จอดรถ" class="amenity-cb" onchange="filterDorms()">
+                <label for="am-park" class="amenity-label">🚗 ที่จอดรถ</label>
+
+                <input type="checkbox" id="am-fit" value="ฟิตเนส" class="amenity-cb" onchange="filterDorms()">
+                <label for="am-fit" class="amenity-label">💪 ฟิตเนส</label>
+
+                <input type="checkbox" id="am-pool" value="สระว่ายน้ำ" class="amenity-cb" onchange="filterDorms()">
+                <label for="am-pool" class="amenity-label">🏊 สระว่ายน้ำ</label>
+
+                <input type="checkbox" id="am-key" value="คีย์การ์ด" class="amenity-cb" onchange="filterDorms()">
+                <label for="am-key" class="amenity-label">🔐 คีย์การ์ด</label>
+
+                <input type="checkbox" id="am-pet" value="เลี้ยงสัตว์ได้" class="amenity-cb" onchange="filterDorms()">
+                <label for="am-pet" class="amenity-label">🐈 เลี้ยงสัตว์ได้</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="result-header" id="resultCount">กำลังเตรียมข้อมูล...</div>
+    
+    <div class="dorm-list" id="dormContainer"></div>
+</div>
+
+<script>
+    /* =========================================
+       ส่วนที่ 2: JavaScript - การทำงานของระบบ
+       ========================================= */
+
+    // 1. ฐานข้อมูลสี (Theme Colors) สำหรับแต่ละมหาวิทยาลัย
+    const themes = {
+        default: { primary: '#3b82f6', bg: '#eff6ff', accent: '#1d4ed8', name: 'ค้นหาหอพัก มหาวิทยาลัยชั้นนำ 🏢' },
+        chula:   { primary: '#db2777', bg: '#fdf2f8', accent: '#be185d', name: 'หอพักโซน จุฬาลงกรณ์มหาวิทยาลัย 🌸' },
+        mahidol: { primary: '#003399', bg: '#e0e7ff', accent: '#002266', name: 'หอพักโซน มหาวิทยาลัยมหิดล (ศาลายา) 💙' },
+        kaset:   { primary: '#16a34a', bg: '#f0fdf4', accent: '#15803d', name: 'หอพักโซน มหาวิทยาลัยเกษตรศาสตร์ 🍃' },
+        tu:      { primary: '#dc2626', bg: '#fef2f2', accent: '#b91c1c', name: 'หอพักโซน มหาวิทยาลัยธรรมศาสตร์ 🔴🟡' },
+        cmu:     { primary: '#9333ea', bg: '#faf5ff', accent: '#7e22ce', name: 'หอพักโซน มหาวิทยาลัยเชียงใหม่ 💜' },
+        kku:     { primary: '#ea580c', bg: '#fff7ed', accent: '#c2410c', name: 'หอพักโซน มหาวิทยาลัยขอนแก่น 🧱' },
+        kmitl:   { primary: '#f97316', bg: '#fff7ed', accent: '#c2410c', name: 'หอพักโซน มจล. (ลาดกระบัง) 🟠' },
+        kmutt:   { primary: '#d97706', bg: '#fffbeb', accent: '#b45309', name: 'หอพักโซน มจธ. (บางมด) 🟡' },
+        kmutnb:  { primary: '#dc2626', bg: '#fef2f2', accent: '#b91c1c', name: 'หอพักโซน มจพ. (พระนครเหนือ) 🔴' }
+    };
+
+    // ฟังก์ชันเปลี่ยนสีเว็บตามคำค้นหา
+    function updateTheme(searchText) {
+        let themeKey = 'default';
+        const text = searchText.toLowerCase();
+
+        if (text.includes('จุฬา') || text.includes('สามย่าน')) themeKey = 'chula';
+        else if (text.includes('มหิดล') || text.includes('ศาลายา')) themeKey = 'mahidol';
+        else if (text.includes('เกษตร') || text.includes('บางเขน')) themeKey = 'kaset';
+        else if (text.includes('ธรรมศาสตร์') || text.includes('มธ') || text.includes('รังสิต')) themeKey = 'tu';
+        else if (text.includes('เชียงใหม่') || text.includes('มช')) themeKey = 'cmu';
+        else if (text.includes('ขอนแก่น') || text.includes('มข')) themeKey = 'kku';
+        else if (text.includes('ลาดกระบัง') || text.includes('สจล')) themeKey = 'kmitl';
+        else if (text.includes('บางมด') || text.includes('มจธ')) themeKey = 'kmutt';
+        else if (text.includes('พระนครเหนือ') || text.includes('มจพ') || text.includes('วงศ์สว่าง')) themeKey = 'kmutnb';
+
+        const root = document.documentElement;
+        const selectedTheme = themes[themeKey];
+        
+        // อัปเดตตัวแปร CSS เพื่อให้สีเปลี่ยนทั้งหน้า
+        root.style.setProperty('--primary-color', selectedTheme.primary);
+        root.style.setProperty('--bg-color', selectedTheme.bg);
+        root.style.setProperty('--text-accent', selectedTheme.accent);
+        document.getElementById('pageTitle').textContent = selectedTheme.name;
+    }
+
+    // 2. ข้อมูลตั้งต้นของมหาวิทยาลัย
+    let dormData = [];
+    const baseUnis = [
+        { name: "มหาวิทยาลัยมหิดล", addr: "ถ.พุทธมณฑลสาย 4 ต.ศาลายา", alias: "ศาลายา", 
+          realDorms: ["iCondo Salaya", "Dcondo Campus", "The Trust Salaya", "Salaya One", "Crystal Salaya", "Bundit Home"] },
+        { name: "จุฬาลงกรณ์มหาวิทยาลัย", addr: "ถ.พญาไท แขวงวังใหม่", alias: "สามย่าน", 
+          realDorms: ["U-Center", "CU iHouse", "ปทุมวัน เพลส", "หอพักส้มเขียวหวาน", "ระเบียงจุฬา"] },
+        { name: "มหาวิทยาลัยเกษตรศาสตร์", addr: "ถ.งามวงศ์วาน แขวงลาดยาว", alias: "บางเขน", 
+          realDorms: ["Siam Residence", "Like@Kaset", "นวชน อพาร์ทเม้นท์", "Kaset Living"] },
+        { name: "มหาวิทยาลัยธรรมศาสตร์", addr: "ถ.เชียงราก คลองหลวง", alias: "รังสิต", 
+          realDorms: ["J-Park", "ACCOM PARK", "TU Dome Plaza", "Sky View", "Inter Park"] },
+        { name: "มหาวิทยาลัยเชียงใหม่", addr: "ถ.ห้วยแก้ว ต.สุเทพ", alias: "หลัง มช.", 
+          realDorms: ["The Opium", "ภูฟ้าเพลส", "ไอยรา อพาร์ทเม้นท์", "Green Plus"] },
+        { name: "มหาวิทยาลัยขอนแก่น", addr: "ต.ศิลา อ.เมืองขอนแก่น", alias: "กังสดาล", 
+          realDorms: ["จรินทร เพลส", "UK Apartment", "วีรวรรณ เพลส", "พิมาน คอนโด"] },
+        { name: "สจล. (ลาดกระบัง)", addr: "ฉลองกรุง แขวงลาดกระบัง", alias: "เกกีงาม", 
+          realDorms: ["RNP Place", "Panini Residence", "V-Condo", "J-Town"] },
+        { name: "มจธ. (บางมด)", addr: "ถ.ประชาอุทิศ แขวงบางมด", alias: "พุทธบูชา", 
+          realDorms: ["Library Houze", "My Place Bangmod", "The Privacy", "Mod's House"] },
+        { name: "มจพ. (พระนครเหนือ)", addr: "ถ.ประชาราษฎร์สาย 1", alias: "วงศ์สว่าง", 
+          realDorms: ["The Tree Interchange", "PK Mansion", "Centric Scene", "KnightsBridge"] }
+    ];
+
+    // ฟังก์ชันสร้างฐานข้อมูลจำลอง (Mock Data Generator)
+    function generateData() {
+        const prefixes = ["อพาร์ทเมนท์", "แมนชั่น", "คอนโด", "เรสซิเดนซ์", "หอพัก", "เพลส"];
+        const suffixes = ["สกาย", "ร่มรื่น", "พรีเมียม", "วิลล์", "สเปซ", "พาร์ค", "โฮม"];
+        const amPool = ["แอร์", "Wifi", "ที่จอดรถ", "ฟิตเนส", "สระว่ายน้ำ", "คีย์การ์ด", "เลี้ยงสัตว์ได้"];
+        
+        baseUnis.forEach(uni => {
+            // สร้างหอพัก 40 แห่ง ต่อ 1 มหาวิทยาลัย รวม 360 แห่ง
+            for (let i = 0; i < 40; i++) {
+                // ผสมชื่อหอพักจริง กับ ชื่อสุ่ม
+                let dName = (i < uni.realDorms.length) 
+                            ? uni.realDorms[i] 
+                            : `${prefixes[Math.floor(Math.random() * prefixes.length)]} ${uni.alias} ${suffixes[Math.floor(Math.random() * suffixes.length)]}`;
+                
+                // สุ่มสิ่งอำนวยความสะดวก
+                let selectedAm = [...amPool].sort(() => 0.5 - Math.random()).slice(0, Math.floor(Math.random() * 4) + 3);
+                
+                // บังคับให้ส่วนใหญ่มีแอร์และ Wifi
+                if (!selectedAm.includes("แอร์") && Math.random() > 0.1) selectedAm.push("แอร์");
+                if (!selectedAm.includes("Wifi") && Math.random() > 0.2) selectedAm.push("Wifi");
+
+                dormData.push({
+                    name: dName,
+                    university: uni.name,
+                    address: `${uni.addr} ซอย ${uni.alias} ${Math.floor(Math.random() * 15) + 1}`,
+                    rating: (Math.random() * (5.0 - 3.8) + 3.8).toFixed(1),
+                    price: `${(Math.floor(Math.random() * 40) * 100 + 4000).toLocaleString()} - ${(Math.floor(Math.random() * 30) * 100 + 7000).toLocaleString()} บาท/เดือน`,
+                    amenities: selectedAm
+                });
+            }
+        });
+    }
+
+    // 3. ระบบแสดงผล (Render) และ ตัวกรอง (Filter)
+    function render(data) {
+        const container = document.getElementById('dormContainer');
+        const countBox = document.getElementById('resultCount');
+        container.innerHTML = '';
+        countBox.innerHTML = `พบหอพักที่ตรงเงื่อนไข <span>${data.length}</span> แห่ง`;
+
+        // กรณีค้นหาแล้วไม่เจอ
+        if (data.length === 0) {
+            container.innerHTML = `
+                <div class="no-results">
+                    <h2>ไม่พบหอพักที่ตรงตามเงื่อนไข 😢</h2>
+                    <p>ลองลดตัวกรองสิ่งอำนวยความสะดวก หรือเปลี่ยนคำค้นหาดูนะครับ</p>
+                </div>`;
+            return;
+        }
+
+        // วาดการ์ดหอพัก
+        data.forEach(dorm => {
+            // สร้าง URL สำหรับเปิด Google Maps อัตโนมัติ (ใส่ชื่อหอพัก + ชื่อมหาวิทยาลัยให้ค้นหาง่ายขึ้น)
+            const mapQuery = encodeURIComponent(`${dorm.name} ${dorm.university}`);
+            const mapsLink = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
+
+            const card = document.createElement('div');
+            card.className = 'dorm-card';
+            card.innerHTML = `
+                <div class="dorm-header">
+                    <span class="dorm-title">${dorm.name}</span>
+                    <span class="dorm-rating">⭐ ${dorm.rating}</span>
+                </div>
+                <div class="dorm-uni">🎓 ${dorm.university}</div>
+                <div class="dorm-address">📍 ${dorm.address}</div>
+                <div class="dorm-price">฿ ${dorm.price}</div>
+                <div class="dorm-amenities">
+                    ${dorm.amenities.map(a => `<span class="amenity-tag">${a}</span>`).join('')}
+                </div>
+                
+                <a href="${mapsLink}" target="_blank" class="map-btn">
+                    📍 ดูพิกัดบน Google Maps
+                </a>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function filterDorms() {
+        const searchText = document.getElementById('searchInput').value.toLowerCase();
+        
+        // ดึงรายการสิ่งอำนวยความสะดวกที่ผู้ใช้ติ๊กเลือกไว้
+        const checkedAm = Array.from(document.querySelectorAll('.amenity-cb:checked')).map(cb => cb.value);
+        
+        // อัปเดตสีสันของหน้าเว็บ
+        updateTheme(searchText);
+
+        // กรองข้อมูลจาก Array หลัก
+        const filtered = dormData.filter(dorm => {
+            // เช็คว่ามีคำค้นหาอยู่ในชื่อหอ, มหาลัย หรือที่อยู่ไหม
+            const matchSearch = dorm.name.toLowerCase().includes(searchText) || 
+                                dorm.university.toLowerCase().includes(searchText) ||
+                                dorm.address.toLowerCase().includes(searchText);
+            
+            // เช็คสิ่งอำนวยความสะดวก: ต้องมี "ครบ" ตามที่เลือก (.every)
+            const matchAm = checkedAm.every(a => dorm.amenities.includes(a));
+            
+            return matchSearch && matchAm;
+        });
+
+        // ส่งข้อมูลที่กรองแล้วไปแสดงผล
+        render(filtered);
+    }
+
+    // 4. สั่งให้ระบบทำงานเมื่อเปิดหน้าเว็บครั้งแรก
+    generateData(); // สร้างข้อมูลจำลอง 360 แห่ง
+    filterDorms();  // แสดงผลข้อมูลทั้งหมด
+
+</script>
+</body>
+</html>
